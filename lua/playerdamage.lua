@@ -32,3 +32,7 @@ Hooks:PostHook(PlayerDamage, "pause_downed_timer", "pause_downed_timer_ub", func
 		reviving_bot:brain():set_objective(managers.groupai:state():_determine_objective_for_criminal_AI(reviving_bot))
 	end
 end)
+
+Hooks:PostHook(PlayerDamage, "revive", "revive_ub", function(self)
+	UsefulBots:stop_assist_objective(self._unit)
+end)
