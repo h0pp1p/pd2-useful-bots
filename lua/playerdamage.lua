@@ -8,31 +8,16 @@ Hooks:PostHook(PlayerDamage, "pause_downed_timer", "pause_downed_timer_ub", func
 		return
 	end
 
-	local reviving_bot = UsefulBots:get_reviving_unit(self._unit)
-	if not reviving_bot then
-		return
-	end
-
-	local internal_data = reviving_bot:brain()._logic_data.internal_data
-	local revive_complete_clbk_id = internal_data and internal_data.revive_complete_clbk_id
-	local revive_complete_t = revive_complete_clbk_id and managers.enemy:get_delayed_clbk_exec_t(revive_complete_clbk_id)
-	if revive_complete_t and revive_complete_t - TimerManager:game():time() < 2 then
-		return
-	end
-
-	reviving_bot:brain():set_objective(nil)
-	reviving_bot:movement():action_request({
-		body_part = 4,
-		type = "stand"
-	})
-
-	if UsefulBots.settings.defend_reviving then
-		reviving_bot:brain():set_objective(UsefulBots:get_assist_objective(self._unit, reviving_bot))
-	else
-		reviving_bot:brain():set_objective(managers.groupai:state():_determine_objective_for_criminal_AI(reviving_bot))
+	local reviving_bot = UsefulBots:get_reviving_bot(self._unit)
+	if reviving_bot then
+		UsefulBots:stop_revive_objective(reviving_bot, self._unit)
 	end
 end)
 
 Hooks:PostHook(PlayerDamage, "revive", "revive_ub", function(self)
+	UsefulBots:stop_assist_objective(self._unit)
+end)
+
+Hooks:PostHook(PlayerDamage, "pre_destroy", "pre_destroy_ub", function(self)
 	UsefulBots:stop_assist_objective(self._unit)
 end)

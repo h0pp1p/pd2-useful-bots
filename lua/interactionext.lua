@@ -19,6 +19,14 @@ Hooks:PreHook(ReviveInteractionExt, "remove_interact", "remove_interact_ub", fun
 	self._block_revive_SO = nil
 end)
 
+Hooks:PreHook(ReviveInteractionExt, "set_active", "set_active_ub", function(self, active)
+	if not active then
+		UsefulBots:stop_assist_objective(self._unit)
+		self._reviving_unit = nil
+		self._block_revive_SO = nil
+	end
+end)
+
 Hooks:PostHook(ReviveInteractionExt, "set_waypoint_paused", "set_waypoint_paused_ub", function(self, paused)
 	if paused then
 		self._block_revive_SO = self._block_revive_SO and self._block_revive_SO + 1 or 1
@@ -27,27 +35,8 @@ Hooks:PostHook(ReviveInteractionExt, "set_waypoint_paused", "set_waypoint_paused
 		return
 	end
 
-	local reviving_bot = UsefulBots:get_reviving_unit(self._unit)
-	if not reviving_bot or self._reviving_unit == reviving_bot then
-		return
-	end
-
-	local internal_data = reviving_bot:brain()._logic_data.internal_data
-	local revive_complete_clbk_id = internal_data and internal_data.revive_complete_clbk_id
-	local revive_complete_t = revive_complete_clbk_id and managers.enemy:get_delayed_clbk_exec_t(revive_complete_clbk_id)
-	if revive_complete_t and revive_complete_t - TimerManager:game():time() < 2 then
-		return
-	end
-
-	reviving_bot:brain():set_objective(nil)
-	reviving_bot:movement():action_request({
-		body_part = 4,
-		type = "stand"
-	})
-
-	if UsefulBots.settings.defend_reviving then
-		reviving_bot:brain():set_objective(UsefulBots:get_assist_objective(self._unit, reviving_bot))
-	else
-		reviving_bot:brain():set_objective(managers.groupai:state():_determine_objective_for_criminal_AI(reviving_bot))
+	local reviving_bot = UsefulBots:get_reviving_bot(self._unit)
+	if reviving_bot and self._reviving_unit ~= reviving_bot then
+		UsefulBots:stop_revive_objective(reviving_bot, self._unit)
 	end
 end)

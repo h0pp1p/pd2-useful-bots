@@ -56,6 +56,10 @@ if not UsefulBots then
 			return t[k]
 		end
 	})
+	local function has_enabled_mod(name)
+		local mod = BLT.Mods:GetModByName(name)
+		return mod and mod:IsEnabled() or false
+	end
 	UsefulBots.params = {
 		dominate_enemies = {
 			priority = 99,
@@ -63,7 +67,7 @@ if not UsefulBots then
 		},
 		secure_loot = {
 			priority = 98,
-			disabled = BLT.Mods:GetModByName("Monkeepers") and true
+			disabled = has_enabled_mod("Monkeepers")
 		},
 		mark_specials = {
 			priority = 97
@@ -78,11 +82,11 @@ if not UsefulBots then
 		},
 		hold_position = {
 			priority = 88,
-			disabled = BLT.Mods:GetModByName("Keepers") and true
+			disabled = has_enabled_mod("Keepers")
 		},
 		stop_at_player = {
 			priority = 87,
-			disabled = BLT.Mods:GetModByName("Keepers") and true
+			disabled = has_enabled_mod("Keepers")
 		},
 		block_slow_vehicles = { priority = 86 },
 		no_crouch = { priority = 85 },
@@ -156,7 +160,7 @@ if not UsefulBots then
 		}
 	end
 
-	function UsefulBots:get_assist_objective(unit, receiver)
+	function UsefulBots:get_assist_objective(unit)
 		local pos = mvector3.copy(math.UP)
 		mvector3.random_orthogonal(pos)
 		mvector3.multiply(pos, 50)
@@ -176,21 +180,42 @@ if not UsefulBots then
 		}
 	end
 
-	function UsefulBots:stop_assist_objective(unit)
+	function UsefulBots:stop_assist_objective(unit_to_assist)
 		for _, c_data in pairs(managers.groupai:state():all_AI_criminals()) do
 			local brain = c_data.unit:brain()
 			local objective = brain:objective()
-			if objective and objective.assist_unit == unit then
+			if objective and objective.assist_unit == unit_to_assist then
 				brain:set_objective(managers.groupai:state():_determine_objective_for_criminal_AI(c_data.unit))
 			end
 		end
 	end
 
-	function UsefulBots:get_reviving_unit(unit)
+	function UsefulBots:stop_revive_objective(reviving_bot, unit_to_revive)
+		local internal_data = reviving_bot:brain()._logic_data.internal_data
+		local revive_complete_clbk_id = internal_data and internal_data.revive_complete_clbk_id
+		local revive_complete_t = revive_complete_clbk_id and managers.enemy:get_delayed_clbk_exec_t(revive_complete_clbk_id)
+		if revive_complete_t and revive_complete_t - TimerManager:game():time() < 2 then
+			return
+		end
+
+		reviving_bot:movement():action_request({
+			body_part = 1,
+			type = "idle",
+			sync = true
+		})
+
+		if self.settings.defend_reviving then
+			reviving_bot:brain():set_objective(self:get_assist_objective(unit_to_revive))
+		else
+			reviving_bot:brain():set_objective(managers.groupai:state():_determine_objective_for_criminal_AI(reviving_bot))
+		end
+	end
+
+	function UsefulBots:get_reviving_bot(unit_to_revive)
 		for _, c_data in pairs(managers.groupai:state():all_AI_criminals()) do
 			local brain = c_data.unit:brain()
 			local objective = brain:objective()
-			if objective and objective.type == "revive" and objective.follow_unit == unit then
+			if objective and objective.type == "revive" and objective.follow_unit == unit_to_revive then
 				return c_data.unit
 			end
 		end
