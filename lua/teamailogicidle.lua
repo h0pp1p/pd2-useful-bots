@@ -474,18 +474,21 @@ function TeamAILogicIdle._check_should_relocate(data, my_data, objective, ...)
 		return _check_should_relocate_original(data, my_data, objective, ...)
 	end
 
-	local max_allowed_dis_xy = 500 + (follow_behavior - 2) * 750
+	local max_allowed_dis_xy = 500 + (follow_behavior - 2) * 1000
 	local max_allowed_dis_z = 250 + (follow_behavior - 2) * 50
 
 	local follow_movement = objective.follow_unit:movement()
-	if follow_behavior == 2 then
-		if follow_movement:nav_tracker():nav_segment() == data.unit:movement():nav_tracker():nav_segment() then
-			max_allowed_dis_xy = max_allowed_dis_xy * 2
-		end
+	if follow_movement:nav_tracker():nav_segment() == data.unit:movement():nav_tracker():nav_segment() then
+		max_allowed_dis_xy = max_allowed_dis_xy * 2
+	end
+
+	if not my_data.next_follow_vis_check or my_data.next_follow_vis_check < data.t then
+		my_data.next_follow_vis_check = data.t + 1
 		if data.unit:raycast("ray", data.unit:movement():m_head_pos(), follow_movement:m_head_pos(), "slot_mask", data.visibility_slotmask, "report") then
 			max_allowed_dis_xy = max_allowed_dis_xy / 2
 		end
 	end
+
 	local dir = follow_movement:m_newest_pos() - data.m_pos
 	if math.abs(dir.z) > max_allowed_dis_z then
 		return true
