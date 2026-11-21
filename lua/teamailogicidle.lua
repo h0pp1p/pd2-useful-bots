@@ -269,8 +269,7 @@ function TeamAILogicIdle._get_priority_attention(data, attention_objects, reacti
 					local is_being_intimdated = logic_data.surrender_window and logic_data.surrender_window.window_expire_t > data.t - 1
 					local marked_contour = a_unit:contour() and a_unit:contour():find_id_match("^mark_enemy")
 					local marked_by_player = marked_contour and (marked_contour ~= "mark_enemy" or not been_marked)
-					local attacking_player = logic_data.attention_obj and alive(logic_data.attention_obj.unit) and logic_data.attention_obj.is_human_player and logic_data.attention_obj.verified and
-					(logic_data.attention_obj.is_local_player and logic_data.attention_obj.unit:movement():current_state():_interacting() or logic_data.attention_obj.unit:movement()._interaction_tweak)
+					local attacking_player = logic_data.attention_obj and alive(logic_data.attention_obj.unit) and logic_data.attention_obj.is_human_player and logic_data.attention_obj.verified and (logic_data.attention_obj.is_local_player and logic_data.attention_obj.unit:movement():current_state():_interacting() or logic_data.attention_obj.unit:movement()._interaction_tweak)
 
 					-- check for reaction changes
 					if should_intimidate then
@@ -468,31 +467,28 @@ function TeamAILogicIdle._check_should_relocate(data, my_data, objective, ...)
 		return true
 	end
 
-	local follow_behavior = UsefulBots:player_settings(objective.follow_unit).follow_behavior
+	local follow_behavior, max_dis_xy, max_dis_z = UsefulBots:get_follow_behavior(objective.follow_unit)
 	if follow_behavior == 1 or not data.is_team_ai then
 		return _check_should_relocate_original(data, my_data, objective, ...)
 	end
 
-	local max_allowed_dis_xy = 500 + (follow_behavior - 2) * 1000
-	local max_allowed_dis_z = 250 + (follow_behavior - 2) * 50
-
 	local follow_movement = objective.follow_unit:movement()
 	if follow_movement:nav_tracker():nav_segment() == data.unit:movement():nav_tracker():nav_segment() then
-		max_allowed_dis_xy = max_allowed_dis_xy * 2
+		max_dis_xy = max_dis_xy * 2
 	end
 
 	if not my_data.next_follow_vis_check or my_data.next_follow_vis_check < data.t then
 		my_data.next_follow_vis_check = data.t + 1
 		if data.unit:raycast("ray", data.unit:movement():m_head_pos(), follow_movement:m_head_pos(), "slot_mask", data.visibility_slotmask, "report") then
-			max_allowed_dis_xy = max_allowed_dis_xy / 2
+			max_dis_xy = max_dis_xy / 2
 		end
 	end
 
 	local dir = follow_movement:m_newest_pos() - data.m_pos
-	if math.abs(dir.z) > max_allowed_dis_z then
+	if math.abs(dir.z) > max_dis_z then
 		return true
 	end
 
 	mvector3.set_z(dir, 0)
-	return mvector3.length(dir) > max_allowed_dis_xy
+	return mvector3.length(dir) > max_dis_xy
 end

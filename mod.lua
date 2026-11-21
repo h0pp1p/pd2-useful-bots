@@ -22,6 +22,7 @@ if not UsefulBots then
 		follow_behavior = 1,
 		revive_distance = 25,
 		drop_bag_percentage = 0.25,
+		combat_movement = false,
 		targeting_priority = {
 			base_priority = 1, -- 1 = by weapon stats, 2 = by distance, 3 = vanilla
 			player_aim = 1.5,
@@ -90,16 +91,20 @@ if not UsefulBots then
 		},
 		block_slow_vehicles = { priority = 86 },
 		no_crouch = { priority = 85 },
-		defend_reviving = { priority = 84 },
+		combat_movement = {
+			priority = 84,
+			disabled = has_enabled_mod("Keepers")
+		},
+		defend_reviving = { priority = 83 },
 		revive_distance = {
-			priority = 83,
+			priority = 82,
 			min = 0,
 			max = 50,
 			step = 1,
 			display_precision = 0
 		},
 		drop_bag_percentage = {
-			priority = 82,
+			priority = 81,
 			is_percentage = true,
 			display_scale = 100,
 			display_precision = 0,
@@ -240,6 +245,13 @@ if not UsefulBots then
 	function UsefulBots:player_settings(player_unit)
 		local peer = alive(player_unit) and player_unit:network() and player_unit:network():peer()
 		return self.peer_settings[peer and peer:id() or 1]
+	end
+
+	function UsefulBots:get_follow_behavior(player_unit)
+		local follow_behavior = self:player_settings(player_unit).follow_behavior
+		local max_dis_xy = 500 + math.max(0, follow_behavior - 2) * 1000
+		local max_dis_z = 250 + math.max(0, follow_behavior - 2) * 50
+		return follow_behavior, max_dis_xy, max_dis_z
 	end
 
 	Hooks:Add("MenuManagerBuildCustomMenus", "MenuManagerBuildCustomMenusUsefulBots", function(menu_manager, nodes)
