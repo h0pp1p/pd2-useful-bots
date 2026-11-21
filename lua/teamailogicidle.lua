@@ -331,7 +331,6 @@ function TeamAILogicIdle._get_priority_attention(data, attention_objects, reacti
 					end
 				elseif (has_alerted or has_damaged) and not_assisting and distance < 1500 and not invulnerable or high_priority then
 					valid_target = true
-					reaction = math.min(reaction, AIAttentionObject.REACT_AIM)
 					target_priority = target_priority * 0.01
 				end
 
