@@ -8,7 +8,7 @@ Hooks:PostHook(PlayerDamage, "pause_downed_timer", "pause_downed_timer_ub", func
 		return
 	end
 
-	local reviving_bot = UsefulBots:get_reviving_bot(self._unit)
+	local reviving_bot = UsefulBots:get_assigned_bot(self._unit, "revive")
 	if reviving_bot then
 		UsefulBots:stop_revive_objective(reviving_bot, self._unit)
 	end

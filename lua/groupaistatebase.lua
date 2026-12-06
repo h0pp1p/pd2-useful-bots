@@ -165,8 +165,38 @@ function GroupAIStateBase:_determine_objective_for_criminal_AI(unit, ...)
 		}
 	end
 
+	local objective = self:_determine_spawn_objective_for_criminal_AI()
+	if objective then
+		return objective
+	end
+
 	return _determine_objective_for_criminal_AI_original(self, unit, ...)
 end
+
+-- Prefer picking players that don't have a bot following yet
+Hooks:OverrideFunction(GroupAIStateBase, "_determine_spawn_objective_for_criminal_AI", function(self)
+	local valid_criminals = {}
+	local preferred_criminals = {}
+
+	for _, pl_record in pairs(self:all_player_criminals()) do
+		if pl_record.status ~= "dead" and managers.network:get_peer_by_unit_safe(pl_record.unit) then
+			if not UsefulBots:get_assigned_bot(pl_record.unit) then
+				table.insert(preferred_criminals, pl_record.unit)
+			else
+				table.insert(valid_criminals, pl_record.unit)
+			end
+		end
+	end
+
+	if #preferred_criminals + #valid_criminals > 0 then
+		return {
+			is_default = true,
+			scan = true,
+			type = "follow",
+			follow_unit = table.random(#preferred_criminals > 0 and preferred_criminals or valid_criminals)
+		}
+	end
+end)
 
 Hooks:PostHook(GroupAIStateBase, "unregister_criminal", "unregister_criminal_ub", function(self)
 	if self:num_alive_players() == 0 then

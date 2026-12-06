@@ -216,11 +216,11 @@ if not UsefulBots then
 		end
 	end
 
-	function UsefulBots:get_reviving_bot(unit_to_revive)
+	function UsefulBots:get_assigned_bot(unit, type)
 		for _, c_data in pairs(managers.groupai:state():all_AI_criminals()) do
 			local brain = c_data.unit:brain()
 			local objective = brain:objective()
-			if objective and objective.type == "revive" and objective.follow_unit == unit_to_revive then
+			if objective and (not type or objective.type == type) and objective.follow_unit == unit then
 				return c_data.unit
 			end
 		end
