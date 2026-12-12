@@ -179,7 +179,7 @@ Hooks:OverrideFunction(GroupAIStateBase, "_determine_spawn_objective_for_crimina
 	local preferred_criminals = {}
 
 	for _, pl_record in pairs(self:all_player_criminals()) do
-		if pl_record.status ~= "dead" and managers.network:get_peer_by_unit_safe(pl_record.unit) then
+		if pl_record.status ~= "dead" and managers.network:session():peer_by_unit(pl_record.unit) then
 			if not UsefulBots:get_assigned_bot(pl_record.unit) then
 				table.insert(preferred_criminals, pl_record.unit)
 			else
