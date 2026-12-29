@@ -147,6 +147,10 @@ end
 -- Make bots return to their previous objective
 local _determine_objective_for_criminal_AI_original = GroupAIStateBase._determine_objective_for_criminal_AI
 function GroupAIStateBase:_determine_objective_for_criminal_AI(unit, ...)
+	if not self:is_unit_team_AI(unit) then
+		return _determine_objective_for_criminal_AI_original(self, unit, ...)
+	end
+
 	local brain = unit:brain()
 	local movement = unit:movement()
 	if movement._should_stay and movement._should_stay_pos then
